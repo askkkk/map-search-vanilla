@@ -1,0 +1,441 @@
+.map-page {
+	--map-attribution-space: 2rem;
+	position: relative;
+	isolation: isolate;
+	height: 100vh;
+	height: 100dvh;
+}
+
+.map-surface {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+
+/* 두 마커 유형에 페이지 기본 글꼴과 클릭 가능한 커서를 적용한다. */
+.overlay_info,
+.map-count-marker {
+	font-family: var(--bs-body-font-family);
+	cursor: pointer;
+}
+
+/* 단일 건물 마커의 제목, 한 줄 주소, 좌표를 가리키는 흰 꼬리를 구성한다. */
+.overlay_info {
+	position: relative;
+	width: 90px;
+	border-radius: 6px;
+	background-color: #fff;
+	box-shadow: 0 1px 2px #888;
+	line-height: 1.5;
+}
+
+.overlay_info .title,
+.overlay_info .address {
+	display: block;
+	width: 100%;
+	overflow: hidden;
+	text-align: center;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.overlay_info .title {
+	padding: 8px;
+	border-radius: 6px 6px 0 0;
+	background: #d95050;
+	color: #fff;
+	font-size: 14px;
+}
+
+.overlay_info .desc {
+	box-sizing: border-box;
+	height: 46px;
+	padding: 14px;
+}
+
+.overlay_info .address {
+	color: #333;
+	font-size: 12px;
+}
+
+.overlay_info .marker-tail {
+	position: absolute;
+	bottom: -12px;
+	left: 50%;
+	width: 22px;
+	height: 12px;
+	transform: translateX(-50%);
+}
+
+/* 건물 클러스터와 지역 집계는 테두리를 포함한 60×60px 숫자 마커를 공유한다. */
+.map-count-marker {
+	box-sizing: border-box;
+	width: 60px;
+	height: 60px;
+	border: 4px solid #fff;
+	border-radius: 15px;
+	background: rgba(255, 92, 0, 0.8);
+	box-shadow: 0 0 8px 2px rgba(0, 0, 0, 0.1);
+	color: #fff;
+	font-size: 1rem;
+	font-weight: bold;
+	line-height: 51px;
+	text-align: center;
+}
+
+.map-property-overlay {
+	padding-bottom: 12px;
+}
+
+/* 패널 사이의 빈 공간에서는 지도를 직접 조작할 수 있다. */
+.map-overlay {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	grid-template-columns: minmax(0, 23rem) minmax(0, 1fr);
+	grid-template-rows: auto minmax(0, 1fr);
+	grid-template-areas:
+		"search account"
+		"results controls";
+	height: calc(100% - var(--map-attribution-space)); /* 모바일 목록을 펼쳐도 지도 출처 링크가 보이고 클릭 가능해야 한다. */
+	pointer-events: none;
+}
+
+.map-overlay > * {
+	pointer-events: auto;
+}
+
+.search-bar {
+	grid-area: search;
+	z-index: 2;
+}
+
+.search-bar,
+.search-form {
+	min-width: 0;
+}
+
+/* 추천 목록을 검색 버튼을 제외한 입력창 바로 아래에 배치한다. */
+.search-input {
+	position: relative;
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.search-input > .form-control {
+	height: 100%;
+	border-start-end-radius: 0;
+	border-end-end-radius: 0;
+}
+
+.search-input:focus-within {
+	z-index: 4;
+}
+
+.search-suggestions {
+	position: absolute;
+	inset: calc(100% + 0.25rem) 0 auto;
+	max-height: min(17rem, 50dvh);
+	margin: 0;
+	padding: 0.25rem 0;
+	overflow-y: auto;
+	border: var(--bs-border-width) solid var(--bs-border-color);
+	border-radius: var(--bs-border-radius);
+	background: var(--bs-body-bg);
+	list-style: none;
+}
+
+.search-suggestions > [role="option"] {
+	display: flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0.5rem 0.75rem;
+	overflow-wrap: anywhere;
+	cursor: pointer;
+}
+
+/* 방향키로 고른 한 항목만 활성 색으로 표시한다. */
+.search-suggestions > [aria-selected="true"] {
+	background: var(--bs-primary-bg-subtle);
+	color: var(--bs-primary-text-emphasis);
+}
+
+.sitemap-trigger {
+	min-width: 48px;
+	min-height: 48px;
+}
+
+.map-dropdown-menu {
+	min-width: 12rem;
+}
+
+.map-dropdown-menu .dropdown-item {
+	display: flex;
+	align-items: center;
+	min-height: 48px;
+}
+
+.account-menu {
+	grid-area: account;
+	z-index: 1;
+	place-self: start end;
+}
+
+.property-dock {
+	grid-area: results;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.property-panel {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.property-list {
+	min-height: 0;
+	overflow-y: auto;
+}
+
+.property-list > .list-group-item {
+	flex-shrink: 0;
+}
+
+.property-card {
+	display: grid;
+	grid-template-columns: minmax(5.25rem, 34%) minmax(0, 1fr);
+	gap: 0.5rem;
+	padding: 0.5rem;
+	cursor: pointer;
+}
+
+.property-media {
+	position: relative;
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) auto;
+	gap: 0.375rem;
+	min-width: 0;
+}
+
+.property-photo {
+	display: grid;
+	place-items: end center;
+	min-height: 5rem;
+	padding: 0.375rem;
+	border-radius: var(--bs-border-radius);
+	background-color: var(--bs-secondary-bg);
+	color: var(--bs-secondary-color);
+	font-size: 0.75rem;
+}
+
+.property-usage {
+	padding: 0.25rem;
+	border: 1px solid var(--bs-border-color);
+	border-radius: var(--bs-border-radius);
+	overflow-wrap: anywhere;
+	text-align: center;
+	font-size: 0.8125rem;
+}
+
+.property-favorite {
+	position: absolute;
+	top: 0.25rem;
+	left: 0.25rem;
+	display: grid;
+	width: 2.75rem;
+	height: 2.75rem;
+	place-items: center;
+	padding: 0;
+	border: 1px solid var(--bs-border-color);
+	font-size: 1.25rem;
+}
+
+.property-favorite[aria-disabled="true"] {
+	cursor: default;
+}
+
+.property-favorite[aria-pressed="true"] {
+	color: var(--bs-warning-text-emphasis);
+	background-color: var(--bs-warning-bg-subtle);
+}
+
+.property-info {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 0.125rem;
+	min-width: 0;
+	padding: 0.25rem 0.5rem;
+	overflow-wrap: anywhere;
+	text-align: start;
+}
+
+.property-info:is(:hover, [aria-current="true"]) {
+	background-color: var(--bs-tertiary-bg);
+}
+
+.property-info[aria-current="true"] {
+	border-color: var(--bs-primary);
+}
+
+.property-title {
+	font-weight: 600;
+}
+
+.property-address,
+.property-detail {
+	color: var(--bs-secondary-color);
+	font-size: 0.8125rem;
+}
+
+.map-controls {
+	grid-area: controls;
+	place-self: end;
+	margin-bottom: 1.5rem;
+}
+
+.map-controls .btn {
+	min-width: 44px;
+	min-height: 44px;
+}
+
+.property-detail-modal .modal-title {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.property-detail-modal .modal-body {
+	overscroll-behavior: contain;
+}
+
+#property-detail-favorite[aria-disabled="true"] {
+	cursor: default;
+	opacity: var(--bs-btn-disabled-opacity);
+}
+
+.property-detail-photo,
+.property-detail-photo-placeholder {
+	width: 100%;
+	height: clamp(8rem, 42vw, 15rem);
+	background-color: var(--bs-secondary-bg);
+}
+
+.property-detail-photo {
+	display: block;
+	object-fit: contain;
+}
+
+.property-detail-photo-placeholder {
+	display: grid;
+	place-items: center;
+	color: var(--bs-secondary-color);
+}
+
+.property-detail-modal :is(.carousel-control-prev-icon, .carousel-control-next-icon) {
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: 50%;
+	background-color: rgb(0 0 0 / 75%);
+	background-size: 1.25rem;
+}
+
+.property-detail-fields {
+	table-layout: fixed;
+	overflow-wrap: anywhere;
+}
+
+.property-detail-fields th {
+	width: 35%;
+}
+
+@media (max-width: 575.98px) {
+	.map-overlay {
+		--property-preview-row-height: 3.75rem;
+
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-rows: auto minmax(0, 1fr) auto;
+		grid-template-areas:
+			"search   account"
+			"controls controls"
+			"results  results";
+	}
+
+	.account-menu {
+		align-self: stretch;
+	}
+
+	#account-menu-button {
+		height: 100%;
+	}
+
+	.map-controls {
+		margin-bottom: 0;
+	}
+
+	.property-dock {
+		gap: 0.5rem;
+		margin-bottom: 1.5rem;
+	}
+
+	.property-view-switch {
+		flex-shrink: 0;
+		align-self: flex-end;
+	}
+
+	.property-view-switch .btn {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 44px;
+	}
+
+	/* 미리보기는 물건 한 건씩 스크롤한다. */
+	.property-dock:has(#property-view-preview:checked) .property-list {
+		max-height: var(--property-preview-row-height);
+		scroll-snap-type: y mandatory;
+	}
+
+	.property-dock:has(#property-view-preview:checked) .property-list > .list-group-item {
+		grid-template-columns: minmax(0, 1fr) auto;
+		height: var(--property-preview-row-height);
+		margin-top: 0;
+		scroll-snap-align: start;
+	}
+
+	.property-dock:has(#property-view-preview:checked) .property-media {
+		grid-column: 2;
+		grid-row: 1;
+	}
+
+	.property-dock:has(#property-view-preview:checked) .property-info {
+		grid-column: 1;
+		grid-row: 1;
+		padding: 0 0.25rem;
+	}
+
+	.property-dock:has(#property-view-preview:checked) .property-favorite {
+		position: static;
+	}
+
+	.property-dock:has(#property-view-preview:checked) :is(.property-photo, .property-usage, .property-detail) {
+		display: none;
+	}
+
+	.property-dock:has(#property-view-preview:checked) :is(.property-title, .property-address) {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.property-dock:has(#property-view-expanded:checked) {
+		grid-area: 2 / 1 / 4 / -1;
+	}
+
+	.map-overlay:has(#property-view-expanded:checked) .map-controls,
+	.property-dock:has(#property-view-hidden:checked) .property-panel {
+		display: none;
+	}
+}
