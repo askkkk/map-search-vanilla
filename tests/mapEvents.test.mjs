@@ -12,7 +12,7 @@ class Point {
 }
 
 for (const provider of ['leaflet', 'kakao']) {
-	test(provider + ' 지도 SDK의 resize 이벤트와 중복 줌을 무시하고 실제 드래그·줌·검색 이동을 구분한다', () => {
+	test(provider + ' 지도 SDK의 resize 이벤트와 중복 줌을 무시하고 실제 드래그·줌·검색 이동을 구분한다', async () => {
 		const events = new EventEmitter();
 		let center = new Point(37, 127);
 		let level = 3;
@@ -37,8 +37,11 @@ for (const provider of ['leaflet', 'kakao']) {
 				event: { addListener(target, name, fn) { target.on(name, fn); } },
 			}, {}, { initialLevel: level });
 		const calls = [];
-		adapter.start(center, () => calls.push('ready'), () => calls.push('cancel'),
-			() => calls.push('drag'), () => calls.push('zoom'));
+		await adapter.initialize(center);
+		calls.push('ready');
+		adapter.onDragStart(() => calls.push('cancel'));
+		adapter.onDragEnd(() => calls.push('drag'));
+		adapter.onZoomEnd(() => calls.push('zoom'));
 		const zoom = leaflet ? 'zoomend' : 'zoom_changed';
 		assert.equal(events.listenerCount('idle'), 0);
 		for (let i = 0; i < 50; i++) {

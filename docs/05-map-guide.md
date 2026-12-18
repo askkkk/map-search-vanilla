@@ -28,15 +28,15 @@
 | --- | --- | --- |
 | 1. [초기화](#1-지도검색-초기화와-이벤트-연결) | [map-search.js](../public/assets/map/map-search.js) | `startMapPage()`가 지도와 검색·목록·상세 이벤트를 연결합니다. |
 | 2. [지도 SDK](#공급자와-자산-로딩) | [map-provider.js](../public/assets/map/map-provider.js#L16) · [Leaflet](../public/assets/map/leaflet/leaflet-map-adapter.js) · [카카오](../public/assets/map/kakao/kakao-map-adapter.js) | `createMapProvider()`가 어댑터를 만들고 `getViewport()`가 경계와 조회 단계를 반환합니다. |
-| 3. [범위 조회](#4-범위-조회와-응답-반영) | [viewport-search.js](../public/assets/map/viewport-search.js) | `schedule(true)` → `load(true)`에서 [이전 요청 취소](#비동기-통신과-경쟁-상태-방어)와 결과 재사용 조건을 확인합니다. |
-| 4. [소재지 검색](#5-소재지-검색과-마커-및-카드-선택) | [property-search-controller.js](../public/assets/map/property-search-controller.js) | `submit()`이 첫 일치 위치로 이동하고 `handleViewportResults()`가 건물을 다시 선택합니다. |
-| 5. [마커·목록·상세](#6-화면-갱신과-목록-스크롤) | [property-marker-view.js](../public/assets/map/property-marker-view.js#L5) · [property-list-controller.js](../public/assets/map/property-list-controller.js#L12) · [property-detail-controller.js](../public/assets/map/property-detail-controller.js#L11) | [클러스터](../public/assets/map/map-search.js)는 확대하거나 목록을 열고, 단독 마커와 카드는 [상세](#물건-상세-조회)를 엽니다. |
-| 6. [자동완성](#자동완성-후보-선택)·[관심](#7-지도-결과에-관심-상태-반영) | [keyword-suggestions.js](../public/assets/map/keyword-suggestions.js#L103) · [map-search.js](../public/assets/map/map-search.js) | 추천 후보를 고르면 소재지 필터를 해제합니다. 별을 누르면 `applyFavoriteChange()`가 저장 결과를 반영합니다. |
+| 3. [범위 조회](#4-범위-조회와-응답-반영) | [property-search.js](../public/assets/map/property-search.js) | `searchByBounds()`에서 [이전 요청 취소](#비동기-통신과-경쟁-상태-방어)와 결과 재사용 조건을 확인합니다. |
+| 4. [소재지 검색](#5-소재지-검색과-마커-및-카드-선택) | [property-search.js](../public/assets/map/property-search.js) | `searchByKeyword()`이 첫 일치 위치로 이동하고 `restoreSelection()`가 건물을 다시 선택합니다. |
+| 5. [마커·목록·상세](#6-화면-갱신과-목록-스크롤) | [property-marker.js](../public/assets/map/property-marker.js) · [property-list.js](../public/assets/map/property-list.js) · [property-detail.js](../public/assets/map/property-detail.js) | [클러스터](../public/assets/map/map-search.js)는 확대하거나 목록을 열고, 단독 마커와 카드는 [상세](#물건-상세-조회)를 엽니다. |
+| 6. [자동완성](#자동완성-후보-선택)·[관심](#7-지도-결과에-관심-상태-반영) | [keyword-suggestions.js](../public/assets/map/keyword-suggestions.js) · [관심 처리](../public/assets/map/property-favorite.js) | 추천 후보를 고르면 소재지 필터를 해제합니다. 별을 누르면 `applyFavoriteChange()`가 저장 결과를 반영합니다. |
 | 7. [API 통신](#비동기-통신과-경쟁-상태-방어) | [map-api.js](../public/assets/map/map-api.js#L11) | `request()`가 취소 신호를 `fetch()`에 전달하고 HTTP 상태와 JSON의 `success`를 검사합니다. |
 
 ## 1. 지도검색 초기화와 이벤트 연결
 
-광화문역에서 지도가 준비되면 `viewport.load()`가 첫 조회를 시작합니다. 기본 Leaflet은 줌 17에서 `whenReady`로, 카카오는 레벨 2에서 지도 이벤트를 연결한 뒤 준비 완료를 알립니다. [지도 시작](../public/assets/map/map-search.js) · [공급자 선택](../public/assets/map/map-provider.js#L16) · [Leaflet 초기화](../public/assets/map/leaflet/leaflet-provider.js#L12) · [카카오 초기화](../public/assets/map/kakao/kakao-provider.js#L10)
+광화문역에서 지도가 준비되면 `searchByBounds()`가 첫 조회를 시작합니다. 기본 Leaflet은 줌 17에서 `whenReady`로, 카카오는 레벨 2에서 지도를 생성합니다. `initialize()`가 끝나면 `startMapPage()`에서 이벤트를 연결합니다. [지도 시작](../public/assets/map/map-search.js) · [공급자 선택](../public/assets/map/map-provider.js#L16) · [Leaflet 초기화](../public/assets/map/leaflet/leaflet-provider.js) · [카카오 초기화](../public/assets/map/kakao/kakao-provider.js)
 
 <details>
 <summary>지도 초기화 순서와 로딩 실패 처리</summary>
@@ -47,14 +47,14 @@ public/index.php → public/assets/map/map-search.js → startMapPage()
 ├─ Handlebars·jQuery·Bootstrap 중 하나라도 누락
 │  └─ 화면에 필요한 파일을 불러오지 못했다는 안내 → 지도 초기화 종료
 └─ 의존성 준비 완료
-   ├─ 상세 컨트롤러 생성 → PropertyDetailView에 관심 버튼과 모달 닫기 연결
-   ├─ map-provider.js → 선택한 공급자 모듈 로드 → SDK 초기화 → 지도·클러스터 어댑터 생성
-   ├─ 목록 컨트롤러 생성 → 클러스터 클릭과 건물·지역 마커 선택 이벤트 연결
-   ├─ 검색 컨트롤러 생성 → 마커 갱신과 목록 표시 함수 전달
-   ├─ 광화문역에서 지도 시작
-   │  └─ SDK 지도 준비 → 지도 이벤트 연결 → viewport.load() 즉시 호출
-   ├─ 위 초기화 중 오류 → 지도를 불러오지 못했다는 안내 → 종료
-   └─ 초기화 성공 → 검색 폼과 자동완성, 카드([data-property-id]), +/−, 관심 필터 연결
+   ├─ createMapProvider() → 지도·클러스터 어댑터 생성
+   ├─ mapAdapter.initialize() → 광화문역에 지도 생성
+   ├─ initializePropertyDetail() → initializeSearch() → 지도 조작 및 마커 이벤트 연결
+   ├─ onDragStart → cancelSearch()
+   ├─ onDragEnd → cancelSearch() → debouncedSearchByBounds({ reuseCoveredArea: true })
+   ├─ onZoomEnd 또는 창 크기 변경 → cancelSearch() → debouncedSearchByBounds()
+   ├─ 마커·클러스터·카드·확대·축소·관심 필터 및 소재지 검색 연결
+   └─ searchByBounds() → 최초 조회
 ```
 
 </details>
@@ -64,7 +64,7 @@ public/index.php → public/assets/map/map-search.js → startMapPage()
 - `getViewport()`는 북·동·남·서 경계, `zoomKey`와 `areaCategory`를 반환합니다. 지역은 `sido`, `gungu`, `umd`로 구분하고 개별 건물은 `null`을 씁니다.
 - `moveTo()`는 좌표와 선택적인 조회 단계를 받습니다. 단계를 생략하면 현재 줌을 유지합니다.
 - 지도 어댑터는 마커와 제목 팝업을 관리하고 목록을 열 배율을 판정합니다. 클러스터 어댑터는 중심과 건물 키를 `{ center, idxs }`로 전달합니다.
-- [PropertyMarkerView](../public/assets/map/property-marker-view.js#L5)는 `addMarker()`로 마커를 다시 만들고 클러스터를 교체합니다. [인스턴스 연결](../public/assets/map/map-search.js) · [마커 생성](../public/assets/map/property-marker-view.js#L36)
+- [property-marker.js](../public/assets/map/property-marker.js)는 `addMarker()`로 마커를 다시 만들고 클러스터를 교체합니다. [인스턴스 연결](../public/assets/map/map-search.js) · [마커 생성](../public/assets/map/property-marker.js)
 
 ## 2. 지도 조작과 완료 이벤트
 
@@ -86,32 +86,32 @@ public/index.php → public/assets/map/map-search.js → startMapPage()
 
 드래그를 시작하면 이전 요청과 예약을 취소합니다. 드래그 종료와 줌 변경 및 검색 위치 변경은 각 SDK의 이벤트와 검색 함수에서 구분합니다.
 
-증분 조회는 새 응답이 올 때까지 기존 화면을 유지합니다. 전체 조회는 `load()`에서 마커와 카드를 비웁니다. 건물에서 지역 집계로 전환하면 `schedule()`에서 즉시 비웁니다. [조회 상태](../public/assets/map/viewport-search.js) · [조회 취소](../public/assets/map/viewport-search.js) · [조회 예약](../public/assets/map/viewport-search.js) · [클러스터 해제](../public/assets/map/property-list-controller.js#L16)
+증분 조회는 새 응답이 올 때까지 기존 화면을 유지합니다. 전체 조회는 `searchByBounds()`에서 마커와 카드를 비웁니다. 건물에서 지역 집계로 전환하면 `cancelSearch()`에서 즉시 비웁니다. [조회 상태](../public/assets/map/property-search.js) · [조회 취소](../public/assets/map/property-search.js) · [조회 예약](../public/assets/map/property-search.js) · [클러스터 해제](../public/assets/map/property-list.js)
 
 <details>
 <summary>모듈별 상태와 조회 취소·예약 순서</summary>
 
 | 관리 모듈 | 상태 | 역할 |
 | --- | --- | --- |
-| `viewport-search.js` | `timer`, `pending` | 250ms 조회 예약과 새 범위 결과 대기 여부 |
-| `viewport-search.js` | `activeLookup` | 범위와 후속 목록 요청을 함께 취소할 `AbortController`와 조회 중 확정된 관심 변경 기록 |
-| `viewport-search.js` | `coveredResults`, `currentResults` | 증분 조회에 재사용할 마지막 성공 결과와 화면에 적용할 원본 결과. 조회 성공 시 같은 객체를 참조 |
-| `property-search-controller.js` | `term`, `waitingForResults`, `targetIdx` | 정규화한 검색어, 최신 범위 결과 대기 여부, 이동 후 다시 선택할 건물 복합키 |
-| `property-list-controller.js` | `clusterSelection` | 선택한 클러스터의 원본 목록, 취소할 요청과 관심 변경 기록 |
-| `property-detail-controller.js` | `current` | 열린 상세의 복합키, 취소할 요청, 상세 응답과 관심 변경 값 |
-| `map-search.js` | `pendingFavoriteIds` | 카드와 모달이 공유하는 관심 요청 중인 건물 복합키 |
+| `property-search.js` | `debouncedSearchByBounds`, `pending` | 250ms 조회 예약과 새 범위 결과 대기 여부 |
+| `property-search.js` | `activeLookup` | 범위와 후속 목록 요청을 함께 취소할 `AbortController`와 조회 중 확정된 관심 변경 기록 |
+| `property-search.js` | `coveredResults`, `currentResults` | 증분 조회에 재사용할 마지막 성공 결과와 화면에 적용할 원본 결과. 조회 성공 시 같은 객체를 참조 |
+| `property-search.js` | `keyword`, `favoritesOnly`, `waitingForResults`, `targetIdx` | 검색어, 관심 필터, 최신 범위 결과 대기 여부, 이동 후 다시 선택할 건물 복합키 |
+| `property-list.js` | `clusterSelection` | 선택한 클러스터의 원본 목록, 취소할 요청과 관심 변경 기록 |
+| `property-detail.js` | `current` | 열린 상세의 복합키, 취소할 요청, 상세 응답과 관심 변경 값 |
+| `property-list-view.js` | `pendingFavorites` | 카드와 모달이 공유하는 관심 요청 중인 건물 복합키 |
 
 ```text
-화면 변경 시작 → viewport.cancel()
+화면 변경 시작 → cancelSearch()
 ├─ pending = true → 소재지 검색은 새 범위 결과를 기다림
-├─ clearTimeout(timer) → 예약된 지도 조회 취소
-├─ listController.clearCluster() → 클러스터 선택 해제 및 목록 요청 취소
+├─ debouncedSearchByBounds.cancel() → 예약된 지도 조회 취소
+├─ clearCluster() → 클러스터 선택 해제 및 목록 요청 취소
 └─ activeLookup이 있으면 controller.abort() → 범위와 후속 목록 요청 취소
 
-화면 변경 완료 → viewport.schedule(reuseCoveredArea)
-├─ cancel()로 남은 예약·요청 정리
+화면 변경 완료
+├─ 예약 전 cancelSearch()로 남은 요청 정리
 ├─ 건물에서 지역 집계 단계로 전환 → 현재 결과를 비우고 즉시 로딩 표시
-└─ 250ms 뒤 load(reuseCoveredArea) 실행 → 실행 시점의 지도 경계와 줌으로 조회
+└─ debouncedSearchByBounds(options) → 250ms 뒤 searchByBounds(options) 실행 → 실행 시점의 지도 경계와 줌으로 조회
 ```
 
 </details>
@@ -124,7 +124,7 @@ public/index.php → public/assets/map/map-search.js → startMapPage()
 activeLookup?.controller.abort(); // 진행 중인 이전 조회가 있으면 취소
 
 // 새 조회를 시작하고 응답을 기다린 뒤, 화면에 반영하기 전에 확인
-if (signal.aborted || activeLookup !== lookup) {
+if (signal.aborted) {
     return;
 }
 ```
@@ -132,19 +132,19 @@ if (signal.aborted || activeLookup !== lookup) {
 독립적으로 취소할 조회마다 `AbortController`를 만들고 `controller.signal`을 [map-api.js](../public/assets/map/map-api.js#L11)의 `request()`에 넘깁니다. `abort()`를 호출하면 `signal.aborted`가 `true`가 되고 같은 신호를 쓰는 `fetch()`와 응답 본문 읽기가 중단됩니다. 서버에서 시작한 PHP 처리나 SQLite 쿼리는 계속될 수 있습니다.
 
 ```text
-viewport-search.js에서 만든 하나의 signal
+property-search.js에서 만든 하나의 signal
 ├─ 범위 조회 → loadViewportResults() → request() → fetch()로 /realEstate/search 요청
 └─ 후속 목록이 필요할 때 → loadPropertyList() → request() → fetch()로 /realEstate/list 요청
 ```
 
-클러스터도 [같은 목록 API](../public/assets/map/map-api.js#L81)를 호출하지만 별도 취소 신호를 씁니다. [viewport.cancel()](../public/assets/map/viewport-search.js)은 클러스터와 범위 요청을 각각 취소합니다. [소재지 검색](../public/assets/map/property-search-controller.js)은 이미 받은 결과를 필터링하므로 이 단계에서는 HTTP 요청을 보내지 않습니다.
+클러스터도 [같은 목록 API](../public/assets/map/map-api.js#L81)를 호출하지만 별도 취소 신호를 씁니다. [cancelSearch()](../public/assets/map/property-search.js)은 클러스터와 범위 요청을 각각 취소합니다. [소재지 검색](../public/assets/map/property-search.js)은 이미 받은 결과를 필터링하므로 이 단계에서는 HTTP 요청을 보내지 않습니다.
 
 | 기능 | 이전 요청을 취소하는 시점 | 성공 응답을 화면에 반영하는 조건 |
 | --- | --- | --- |
-| [검색어 자동완성](../public/assets/map/keyword-suggestions.js#L118) | 검색어 변경 또는 추천 목록 닫기 | 취소되지 않았고 `requestController === controller`이며 `query === currentQuery` |
-| [지도 범위와 후속 목록](../public/assets/map/viewport-search.js) | 지도 이동 또는 새 범위 조회 시작 | `!signal.aborted`이고 `activeLookup === lookup` |
-| [클러스터 목록](../public/assets/map/property-list-controller.js#L40) | 다른 클러스터 선택 또는 지도 이동으로 선택 해제 | `clusterSelection === selection` |
-| [물건 상세](../public/assets/map/property-detail-controller.js#L36) | 상세 모달 닫기 또는 다시 열기 | `current === detail` |
+| [검색어 자동완성](../public/assets/map/keyword-suggestions.js) | 검색어 변경 또는 추천 목록 닫기 | 취소되지 않았고 `query === currentQuery` |
+| [지도 범위와 후속 목록](../public/assets/map/property-search.js) | 지도 이동 또는 새 범위 조회 시작 | `!signal.aborted` |
+| [클러스터 목록](../public/assets/map/property-list.js) | 다른 클러스터 선택 또는 지도 이동으로 선택 해제 | `clusterSelection === selection` |
+| [물건 상세](../public/assets/map/property-detail.js) | 상세 모달 닫기 또는 다시 열기 | `current === detail` |
 
 같은 건물의 상세를 닫고 다시 열면 `idx`는 같아도 요청 객체는 달라집니다. `current === detail`을 검사하면 첫 요청의 응답이 새 모달을 덮어쓰지 않습니다.
 
@@ -159,7 +159,7 @@ viewport-search.js에서 만든 하나의 signal
 | 시군구 집계 | 10~13 | 6~9 | 9 |
 | 시도 집계 | 10 미만 | 10 이상 | 10 |
 
-**공개 건물 조회**는 `/realEstate/search`에서 받은 건물 키를 중복 없이 최대 20개씩 `/realEstate/list`로 보냅니다. 후속 요청 하나라도 실패하면 범위 조회도 실패합니다. 클러스터 목록은 별도로 조회하여 해당 목록에만 오류를 표시합니다. [목록 요청](../public/assets/map/map-api.js#L81) · [클러스터 조회](../public/assets/map/property-list-controller.js#L40)
+**공개 건물 조회**는 `/realEstate/search`에서 받은 건물 키를 중복 없이 최대 20개씩 `/realEstate/list`로 보냅니다. 후속 요청 하나라도 실패하면 범위 조회도 실패합니다. 클러스터 목록은 별도로 조회하여 해당 목록에만 오류를 표시합니다. [목록 요청](../public/assets/map/map-api.js#L81) · [클러스터 조회](../public/assets/map/property-list.js)
 
 **로그인한 회원의 건물 조회**는 범위 응답에 `is_favorite`가 있어 바로 카드를 그립니다. `favorites_only=0`은 전체, `1`은 관심 건물만 반환합니다. 둘 다 `Cache-Control: private, no-store`를 적용하며, 옵션을 생략하면 공개 조회가 됩니다. [입력 검증](../src/realEstate/logic/searchValidate.php#L101) · [범위 API](../src/realEstate/searchService.php#L22)
 
@@ -169,7 +169,7 @@ viewport-search.js에서 만든 하나의 signal
 <summary>범위 요청부터 최신 결과 반영과 오류 처리까지</summary>
 
 ```text
-viewport.load(reuseCoveredArea)
+searchByBounds(options)
 ├─ 조회 범위 결정
 │  ├─ 드래그 + 마지막 성공 결과 있음 + 같은 zoomKey·조회 단계
 │  │  └─ 현재 경계와 이전 경계(bf_*)를 전송
@@ -188,7 +188,7 @@ viewport.load(reuseCoveredArea)
 │     ├─ 조회 중 확정된 관심 등록·해제 상태 반영
 │     ├─ coveredResults와 currentResults 갱신 → 대기 해제
 │     ├─ renderResults() → 현재 필터를 적용하고 마커와 목록 갱신
-│     └─ handleViewportResults() → 대기 중인 검색의 첫 결과로 이동하거나 저장한 건물 재선택
+│     └─ restoreSelection() → 대기 중인 검색의 첫 결과로 이동하거나 저장한 건물 재선택
 └─ 오류와 종료
    ├─ 취소된 요청 → 오류 안내 생략
    ├─ 개인화 조회 401 → 이전 결과를 비우고 로그인 화면으로 이동
@@ -200,7 +200,7 @@ viewport.load(reuseCoveredArea)
 
 ### 이전 범위와 겹치는 영역 처리
 
-북동쪽 경계는 `lat_01`, `lng_01`, 남서쪽은 `lat_02`, `lng_02`입니다. 이전 경계에는 `bf_`를 붙입니다. 브라우저는 현재 범위에 남은 기존 행과 새 행을 합칩니다. [범위 조회](../public/assets/map/viewport-search.js) · [요청 조건 구성](../public/assets/map/map-api.js#L47) · [결과 병합](../public/assets/map/viewport-search.js)
+북동쪽 경계는 `lat_01`, `lng_01`, 남서쪽은 `lat_02`, `lng_02`입니다. 이전 경계에는 `bf_`를 붙입니다. 브라우저는 현재 범위에 남은 기존 행과 새 행을 합칩니다. [범위 조회](../public/assets/map/property-search.js) · [요청 조건 구성](../public/assets/map/map-api.js#L47) · [결과 병합](../public/assets/map/property-search.js)
 
 | 이전 범위와의 관계 | 서버의 조회 범위 |
 | --- | --- |
@@ -215,14 +215,14 @@ viewport.load(reuseCoveredArea)
 
 **검색 버튼**은 현재 범위에서 첫 일치 항목으로 이동합니다. **자동완성 후보**를 선택하면 기존 소재지 필터를 해제하고 지도 밖의 후보로도 이동할 수 있습니다. 두 동작 모두 현재 줌을 유지합니다.
 
-- **검색**은 검색어를 NFC로 정규화하고 소문자로 바꾼 뒤 앞뒤 공백을 제거합니다. 건물의 제목·주소·소재지·도로명·건물명 또는 행정구역 이름을 비교합니다. 이동 후 전체 범위를 다시 조회하고 `targetIdx`가 있으면 같은 건물을 다시 선택합니다. [검색 폼 제출](../public/assets/map/map-search.js) · [소재지 검색](../public/assets/map/property-search-controller.js) · [검색 결과 이동](../public/assets/map/property-search-controller.js) · [이동 후 재선택](../public/assets/map/property-search-controller.js)
+- **검색**은 검색어를 NFC로 정규화하고 소문자로 바꾼 뒤 앞뒤 공백을 제거합니다. 건물의 제목·주소·소재지·도로명·건물명 또는 행정구역 이름을 비교합니다. 이동 후 전체 범위를 다시 조회하고 `targetIdx`가 있으면 같은 건물을 다시 선택합니다. [검색 폼 제출](../public/assets/map/map-search.js) · [소재지 검색](../public/assets/map/property-search.js) · [검색 결과 이동](../public/assets/map/property-search.js) · [이동 후 재선택](../public/assets/map/property-search.js)
 - **마커와 카드**는 같은 `idx`로 상세를 엽니다. 카드의 별은 관심 상태만 바꿉니다. 단독 마커의 제목 팝업은 상세 창이 닫혀 있을 때 표시할 수 있습니다. [카드 클릭](../public/assets/map/map-search.js) · [단독 마커 선택](../public/assets/map/map-search.js) · [마커와 카드 선택](../public/assets/map/map-search.js) · [클러스터 선택](../public/assets/map/map-search.js)
 
 <details>
 <summary>검색 결과 유무와 카드·마커·클러스터 선택에 따른 분기</summary>
 
 ```text
-소재지 검색 폼 제출 → 기본 제출 차단 → searchController.submit(value)
+소재지 검색 폼 제출 → 기본 제출 차단 → searchByKeyword(value)
 ├─ 클러스터 선택 해제 → 검색어 정규화
 ├─ 이전 재선택 대상 초기화
 └─ 조회 상태에 따라 분기
@@ -237,7 +237,7 @@ viewport.load(reuseCoveredArea)
 물건 카드 클릭 → handlePropertyAction()
 ├─ 관심 버튼 또는 버튼 안의 별 아이콘 → 관심 상태 전환 경로
 │  └─ 요청 중이거나 원본 목록에 해당 물건이 없으면 처리 종료
-└─ 카드의 다른 영역 → detailController.open()으로 상세 모달 열기
+└─ 카드의 다른 영역 → openPropertyDetail()으로 상세 모달 열기
    ├─ 검색어가 있고 현재 범위에 같은 idx가 있음 → moveToProperty()로 해당 좌표로 이동
    └─ 그 외 → 카드와 해당 마커를 선택하고, 마커가 없으면 카드만 선택
 
@@ -245,7 +245,7 @@ viewport.load(reuseCoveredArea)
 ├─ 단독 건물 마커 → 마커와 해당 카드를 선택하고 상세 모달 열기
 ├─ 건물 클러스터 → handleClusterClick()에서 대기 검색과 재선택 대상 해제
 │  ├─ Leaflet 줌 17 이상 또는 카카오 레벨 2 이하
-│  │  └─ listController.openCluster(idxs) → 기존 요청 취소 → 목록 펼치기 → 소속 건물 조회
+│  │  └─ openCluster(idxs, favoritesOnly) → 기존 요청 취소 → 목록 펼치기 → 소속 건물 조회
 │  │     ├─ 선택 유지 + 성공 → 최신 관심 상태를 반영하고 목록 표시
 │  │     ├─ 선택 유지 + 실패 → 클러스터 목록 오류 표시
 │  │     └─ 선택 해제 또는 교체 → 이전 응답 무시
@@ -258,15 +258,15 @@ viewport.load(reuseCoveredArea)
 
 ### 자동완성 후보 선택
 
-후보를 방향키와 Enter 또는 클릭으로 선택하면 검색창에 후보 이름이 남습니다. `moveToSuggestion()`이 클러스터 선택을 해제하고 후보 좌표로 이동합니다. [후보 선택](../public/assets/map/keyword-suggestions.js#L224) · [후보 위치 이동](../public/assets/map/property-search-controller.js)
+후보를 방향키와 Enter 또는 클릭으로 선택하면 검색창에 후보 이름이 남습니다. `moveToSuggestion()`이 클러스터 선택을 해제하고 후보 좌표로 이동합니다. [후보 선택](../public/assets/map/keyword-suggestions.js) · [후보 위치 이동](../public/assets/map/property-search.js)
 
-1. 마지막 편집 키를 뗀 뒤 300ms 후에 추천을 조회합니다. 붙여넣기는 입력 시점부터 기다립니다. 한글 조합 중에는 확정된 앞부분이 두 글자 이상이면 그 부분만 사용합니다. [입력 이벤트](../public/assets/map/keyword-suggestions.js#L48) · [조회 예약](../public/assets/map/keyword-suggestions.js#L103)
+1. 마지막 편집 키를 뗀 뒤 300ms 후에 추천을 조회합니다. 붙여넣기는 입력 시점부터 기다립니다. 한글 조합 중에는 확정된 앞부분이 두 글자 이상이면 그 부분만 사용합니다. [입력 이벤트](../public/assets/map/keyword-suggestions.js) · [조회 예약](../public/assets/map/keyword-suggestions.js)
 2. `GET /realEstate/suggestions?keyword=…` 응답을 기다리는 동안은 이전 후보를 선택할 수 없습니다. 현재 요청과 검색어가 일치하면 후보를 최대 5개 표시하고 ARIA 상태를 갱신합니다. [추천 요청](../public/assets/map/map-api.js#L31) · [추천 목록](../public/assets/map/keyword-suggestions-view.js#L52) · [추천 API](../src/realEstate/suggestionsService.php#L10)
-3. 검색어 변경, 목록 닫기, 포커스 이탈, 페이지 이탈 시 예약과 요청을 취소합니다. [추천 요청 취소](../public/assets/map/keyword-suggestions.js#L75)
+3. 검색어 변경, 목록 닫기, 포커스 이탈, 페이지 이탈 시 예약과 요청을 취소합니다. [추천 요청 취소](../public/assets/map/keyword-suggestions.js)
 
 ### 물건 상세 조회
 
-모달을 닫거나 다른 건물을 열면 이전 상세 요청을 취소합니다. 상세 조회는 범위·클러스터 조회와 별도 `AbortController`를 씁니다. [상세 열기](../public/assets/map/property-detail-controller.js#L36) · [상세 요청](../public/assets/map/map-api.js#L112) · [조회 취소](../public/assets/map/property-detail-controller.js#L22)
+모달을 닫거나 다른 건물을 열면 이전 상세 요청을 취소합니다. 상세 조회는 범위·클러스터 조회와 별도 `AbortController`를 씁니다. [상세 열기](../public/assets/map/property-detail.js) · [상세 요청](../public/assets/map/map-api.js#L112) · [조회 취소](../public/assets/map/property-detail.js)
 
 - **상세 제목**은 소재지(`faddr`), 주소(`addr`), 기본 제목 순으로 정합니다. 현재 응답에는 사진이 없습니다. 사진 두 장 이상을 전달하면 수동 캐러셀을 표시합니다. [모달 열기](../public/assets/map/property-detail-view.js#L91) · [상세 표시](../public/assets/map/property-detail-view.js#L115) · [사진 템플릿](../public/index.php#L169)
 - **포커스**는 모달을 연 카드 버튼이나 마커로 돌아갑니다. 마커가 사라졌거나 숨겨졌다면 지도로 돌아갑니다. [Leaflet 마커 선택](../public/assets/map/leaflet/leaflet-map-adapter.js) · [카카오 마커 선택](../public/assets/map/kakao/kakao-map-adapter.js) · [포커스 복귀](../public/assets/map/property-detail-view.js#L194)
@@ -275,7 +275,7 @@ viewport.load(reuseCoveredArea)
 <summary>모달 열기·닫기와 포커스 복귀 순서</summary>
 
 ```text
-detailController.open(idx, trigger)
+openPropertyDetail(idx, trigger)
 ├─ 이전 상세 조회가 있으면 취소
 ├─ 현재 상세 요청을 등록 → Bootstrap 모달 열기
 │  └─ 로딩 문구 표시 + 관심 버튼 비활성화
@@ -317,21 +317,21 @@ detailController.open(idx, trigger)
 
 먼저 카드를 최대 20개 그립니다. 마지막 카드가 보이면 `IntersectionObserver`가 이미 받은 목록에서 다음 묶음을 추가합니다. **스크롤만으로는 API를 다시 호출하지 않습니다.** [카드 교체](../public/assets/map/property-list-view.js#L41) · [카드 선택](../public/assets/map/property-list-view.js#L57) · [목록 스크롤](../public/assets/map/property-list-view.js#L141)
 
-클러스터를 선택한 동안 새 범위 응답이 도착해도 마커만 갱신하고 **선택한 클러스터 목록을 유지합니다.** 이 목록에도 관심 필터를 적용하고 결과가 비면 전용 안내를 표시합니다. [검색 조건 적용](../public/assets/map/property-search-controller.js) · [범위 목록 표시 조건](../public/assets/map/property-list-controller.js#L79) · [클러스터 목록 표시](../public/assets/map/property-list-controller.js#L25)
+클러스터를 선택한 동안 새 범위 응답이 도착해도 마커만 갱신하고 **선택한 클러스터 목록을 유지합니다.** 이 목록에도 관심 필터를 적용하고 결과가 비면 전용 안내를 표시합니다. [검색 조건 적용](../public/assets/map/property-search.js) · [범위 목록 표시 조건](../public/assets/map/property-list.js) · [클러스터 목록 표시](../public/assets/map/property-list.js)
 
 <details>
 <summary>목록 선택, 빈 결과 안내와 스크롤 처리</summary>
 
 ```text
-검색 컨트롤러의 renderResults(message)
+검색 모듈의 renderResults(message)
 ├─ 현재 결과 없음
 │  ├─ 상태 문구 있음 → 마커 비우기, 클러스터 선택이 없으면 목록에 상태 표시
 │  └─ 빈 배열 반환
 └─ 현재 결과 있음
    ├─ 개별 건물 단계에서 관심 필터가 켜져 있으면 is_favorite가 true인 행만 남김
    ├─ 검색어 부분 일치 적용 → 기존 표시 순서 유지
-   ├─ markerView.setMarkers() → 기존 선택 초기화, 최신 결과의 마커 표시
-   └─ listController.renderViewport() → 목록 표시 여부 결정
+   ├─ setMarkers() → 기존 선택 초기화, 최신 결과의 마커 표시
+   └─ renderPropertyList() → 목록 표시 여부 결정
       ├─ 클러스터 선택 유지 중 → 해당 목록의 로딩·오류·결과를 그대로 유지
       ├─ 관심 조회의 건물이 0건 → 관심 물건 없음 안내
       ├─ 검색어가 있고 일치 0건 → 검색어 불일치 안내
@@ -355,19 +355,19 @@ detailController.open(idx, trigger)
 
 ### 관심 등록과 해제
 
-같은 건물에 대해서는 한 번에 한 요청만 처리합니다. 세션의 CSRF 토큰이 없으면 로그인으로 이동합니다. 저장에 성공하면 `applyFavoriteChange()`가 서버에서 확정한 값을 세 곳에 전달합니다. [관심 버튼 처리](../public/assets/map/map-search.js) · [세션 확인](../public/assets/map/map-api.js#L122) · [관심 등록·해제 요청](../public/assets/map/map-api.js#L134) · [관심 상태 전달](../public/assets/map/map-search.js)
+같은 건물에 대해서는 한 번에 한 요청만 처리합니다. 세션의 CSRF 토큰이 없으면 로그인으로 이동합니다. 저장에 성공하면 `applyFavoriteChange()`가 서버에서 확정한 값을 세 곳에 전달합니다. [관심 버튼 처리](../public/assets/map/map-search.js) · [세션 확인](../public/assets/map/map-api.js#L122) · [관심 등록·해제 요청](../public/assets/map/map-api.js#L134) · [관심 상태 전달](../public/assets/map/property-favorite.js)
 
-- [상세 컨트롤러](../public/assets/map/property-detail-controller.js#L92)는 열린 물건의 상태를 바꾸고, 아직 응답이 오지 않았다면 `favoriteChange`에 기록합니다.
-- [목록 컨트롤러](../public/assets/map/property-list-controller.js#L130)는 선택한 클러스터의 원본 목록과 `favoriteChanges`를 갱신합니다.
-- [범위 조회 모듈](../public/assets/map/viewport-search.js)은 현재 결과, 증분 조회용 결과, 진행 중인 요청에 변경을 반영합니다.
+- [상세 모듈](../public/assets/map/property-detail.js)는 열린 물건의 상태를 바꾸고, 아직 응답이 오지 않았다면 `favoriteChange`에 기록합니다.
+- [목록 모듈](../public/assets/map/property-list.js)는 선택한 클러스터의 원본 목록과 `favoriteChanges`를 갱신합니다.
+- [범위 조회 모듈](../public/assets/map/property-search.js)은 현재 결과, 증분 조회용 결과, 진행 중인 요청에 변경을 반영합니다.
 
-관심 필터가 켜져 있으면 목록과 마커를 다시 그립니다. 포커스가 있던 카드가 사라지면 목록 결과 영역으로 포커스를 옮깁니다. [관심 필터 적용](../public/assets/map/viewport-search.js)
+관심 필터가 켜져 있으면 목록과 마커를 다시 그립니다. 포커스가 있던 카드가 사라지면 목록 결과 영역으로 포커스를 옮깁니다. [관심 필터 적용](../public/assets/map/property-search.js)
 
 <details>
 <summary>카드와 상세 모달의 관심 요청 순서</summary>
 
 ```text
-목록의 별 또는 상세 모달의 관심 버튼 → togglePropertyFavorite()
+목록의 별 또는 상세 모달의 관심 버튼 → toggleFavorite()
 ├─ 같은 복합키의 관심 요청이 진행 중 → 중복 요청 생략
 ├─ 카드와 열린 상세 버튼에 대기 상태 표시 → GET /member/session-context로 현재 세션 확인
 ├─ 비로그인 세션 → 로그인 화면으로 이동
@@ -432,7 +432,7 @@ GET /realEstate/search?lat_01=37.6&lat_02=37.4&lng_01=127.1&lng_02=126.9&zoom_le
 [카카오로 전환](#카카오로-전환) · [SDK 로딩](#공급자와-자산-로딩) · [확대와 선택](#확대와-선택-동작) · [전환 확인](#전환-확인)
 
 1. **공급자 선택** — [map-provider.js](../public/assets/map/map-provider.js#L1)의 `DEFAULT_MAP_PROVIDER`가 불러올 모듈을 정합니다.
-2. **SDK 준비** — [leaflet-provider.js](../public/assets/map/leaflet/leaflet-provider.js#L12) 또는 [kakao-provider.js](../public/assets/map/kakao/kakao-provider.js#L10)가 지도와 클러스터 어댑터를 만듭니다.
+2. **SDK 준비** — [leaflet-provider.js](../public/assets/map/leaflet/leaflet-provider.js) 또는 [kakao-provider.js](../public/assets/map/kakao/kakao-provider.js)가 지도와 클러스터 어댑터를 만듭니다.
 3. **화면 연결** — [map-search.js](../public/assets/map/map-search.js)가 어댑터에 마커와 검색 이벤트를 연결하고 광화문역에서 첫 조회를 시작합니다.
 
 ### 카카오로 전환
@@ -453,8 +453,8 @@ GET /realEstate/search?lat_01=37.6&lat_02=37.4&lng_01=127.1&lng_02=126.9&zoom_le
 
 선택한 지도 SDK만 불러옵니다. [공급자 선택 함수](../public/assets/map/map-provider.js#L16)가 해당 모듈의 `createProvider()`를 호출하면 `mapAdapter`와 `clusterAdapter`를 받습니다.
 
-- **Leaflet**은 CDN에서 1.9.4를 불러와 SRI 해시로 확인하고 로컬 MarkerCluster 1.5.3을 연결합니다. 배경 타일은 OpenStreetMap에서 받습니다. [Leaflet 초기화](../public/assets/map/leaflet/leaflet-provider.js#L12) · [배경 타일 설정](../public/assets/map/leaflet/leaflet-map-adapter.js)
-- **카카오**는 `autoload=false`, `libraries=clusterer`로 SDK를 요청합니다. `kakao.maps.load()` 콜백이 15초 안에 실행되지 않으면 초기화에 실패합니다. [카카오 초기화](../public/assets/map/kakao/kakao-provider.js#L10)
+- **Leaflet**은 CDN에서 1.9.4를 불러와 SRI 해시로 확인하고 로컬 MarkerCluster 1.5.3을 연결합니다. 배경 타일은 OpenStreetMap에서 받습니다. [Leaflet 초기화](../public/assets/map/leaflet/leaflet-provider.js) · [배경 타일 설정](../public/assets/map/leaflet/leaflet-map-adapter.js)
+- **카카오**는 `autoload=false`, `libraries=clusterer`로 SDK를 요청합니다. `kakao.maps.load()` 콜백이 15초 안에 실행되지 않으면 초기화에 실패합니다. [카카오 초기화](../public/assets/map/kakao/kakao-provider.js)
 - **공통 로더**는 같은 URL의 로딩 작업을 공유합니다. 로딩에 실패하면 해당 요소와 기록을 지워 재시도를 허용합니다. [공통 자산 로더](../public/assets/map/map-asset-loader.js#L11)
 
 ```mermaid
@@ -467,12 +467,12 @@ flowchart TD
     LEAFLET_SDK --> ADAPTERS["지도·클러스터 어댑터 반환"]
     KAKAO_SDK --> ADAPTERS
     ADAPTERS --> WIRING["map-search.js에서 화면 동작 연결"]
-    WIRING --> MARKERS["PropertyMarkerView"]
-    WIRING --> SEARCH["검색 컨트롤러와 범위 조회"]
+    WIRING --> MARKERS["property-marker.js"]
+    WIRING --> SEARCH["검색 모듈와 범위 조회"]
     WIRING --> CLUSTER["클러스터 클릭 시 확대 또는 목록 조회"]
 ```
 
-`PropertyMarkerView`가 두 어댑터를 사용합니다. 지도 준비, 이동 시작, 이동 완료 이벤트는 각각 `load()`, `cancel()`, `schedule()`로 이어집니다. [마커와 검색 연결](../public/assets/map/map-search.js) · [지도 이벤트 연결](../public/assets/map/map-search.js)
+`property-marker.js`가 두 어댑터를 사용합니다. 지도 준비, 이동 시작, 이동 완료 이벤트는 각각 `searchByBounds()`, `cancelSearch()`, `debouncedSearchByBounds()`로 이어집니다. [마커와 검색 연결](../public/assets/map/map-search.js) · [지도 이벤트 연결](../public/assets/map/map-search.js)
 
 ### 확대와 선택 동작
 
@@ -484,8 +484,8 @@ flowchart TD
 | 개별 건물 범위 조회 | 17 이상 | 3 이하 |
 | 클러스터 목록 열기 | [17 이상](../public/assets/map/leaflet/leaflet-map-adapter.js) | [2 이하](../public/assets/map/kakao/kakao-map-adapter.js) |
 
-- **클러스터**를 누르면 어댑터가 중심과 건물 복합키를 `{ center, idxs }`로 전달합니다. [Leaflet 클러스터 처리](../public/assets/map/leaflet/leaflet-marker-cluster-adapter.js#L69) · [카카오 클러스터 처리](../public/assets/map/kakao/kakao-marker-cluster-adapter.js#L90)
-- [배율 판정](../public/assets/map/map-search.js) 후 기준에 도달했으면 [건물 목록](../public/assets/map/property-list-controller.js#L40)을 엽니다. 멀리서 누르면 공급자의 한도 안에서 클러스터 중심으로 두 단계 확대합니다.
+- **클러스터**를 누르면 어댑터가 중심과 건물 복합키를 `{ center, idxs }`로 전달합니다. [Leaflet 클러스터 처리](../public/assets/map/leaflet/leaflet-marker-cluster-adapter.js) · [카카오 클러스터 처리](../public/assets/map/kakao/kakao-marker-cluster-adapter.js)
+- [배율 판정](../public/assets/map/map-search.js) 후 기준에 도달했으면 [건물 목록](../public/assets/map/property-list.js)을 엽니다. 멀리서 누르면 공급자의 한도 안에서 클러스터 중심으로 두 단계 확대합니다.
 - [단독 마커](../public/assets/map/map-search.js)를 누르면 선택한 건물의 상세 창이 열립니다.
 
 ### 전환 확인

@@ -185,3 +185,34 @@ function appendNextBatch() {
 		lastItemObserver.observe(list.lastElementChild);
 	}
 }
+
+/**
+ * 화면에 표시 중인 일반 목록 또는 클러스터 목록에서 원본 행을 찾는다.
+ * @param {string} idx 건물 복합키
+ * @returns {Object|undefined} 현재 카드에 해당하는 건물
+ */
+export function getListedProperty(idx) {
+	return properties[findPropertyIndex(idx)];
+}
+
+/**
+ * 목록과 상세가 같은 건물의 관심 변경을 동시에 요청하지 않도록 확인한다.
+ * @param {string} idx 건물 복합키
+ * @returns {boolean} 해당 건물의 요청 진행 여부
+ */
+export function isFavoritePending(idx) {
+	return pendingFavorites.has(idx);
+}
+
+/**
+ * 관심 변경과 계정 메뉴에서 전달한 결과 문구를 화면에 표시한다.
+ * @param {string} message 사용할 안내 또는 오류 문구
+ * @param {boolean} [isError=false] 오류 스타일을 적용할지 여부
+ * @returns {void}
+ */
+export function showActionStatus(message, isError = false) {
+	const actionStatus = document.getElementById("map-action-status");
+	actionStatus.textContent = message;
+	actionStatus.classList.toggle("text-danger", isError);
+	actionStatus.hidden = message === "";
+}

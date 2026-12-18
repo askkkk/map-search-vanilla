@@ -13,7 +13,7 @@
 
 ## 소스코드 리뷰 순서
 
-1. **건물 선택** — 카드나 단독 마커를 누르면 [상세 컨트롤러](../public/assets/map/property-detail-controller.js#L36)가 모달을 열고 [map-api.js](../public/assets/map/map-api.js#L112)가 건물 복합키로 `GET /realEstate/detail?idx=…`를 요청합니다.
+1. **건물 선택** — 카드나 단독 마커를 누르면 [상세 모듈](../public/assets/map/property-detail.js)가 모달을 열고 [map-api.js](../public/assets/map/map-api.js#L112)가 건물 복합키로 `GET /realEstate/detail?idx=…`를 요청합니다.
 2. **경로와 조회** — [API 진입점](../public/api/index.php)에서 [공통 라우터](../src/routing/index.php)가 [building.php](../src/routing/building.php)의 경로와 HTTP 메서드를 확인합니다. [상세 서비스](../src/realEstate/detailService.php)는 키를 검증하고 [SQLite에서 건물 한 건](../src/realEstate/logic/realEstateCommonFunction.php#L47)을 조회합니다.
 3. **응답 표시** — [postProcess.php](../src/http/postProcess.php)가 JSON을 보내면 [상세 화면](../public/assets/map/property-detail-view.js#L115)이 주소와 건물 정보를 표시합니다. 모달을 닫거나 다른 건물을 선택하면 이전 요청을 취소합니다.
 
@@ -24,11 +24,11 @@
 | 기능 | 먼저 열 파일 | 확인할 동작 |
 | --- | --- | --- |
 | 로그인 | [member-view.js](../public/assets/member-view.js#L42) → [loginService.php](../src/member/loginService.php) | 폼을 제출하면 서버가 로그인 정보를 확인하고 세션 ID와 CSRF 토큰을 교체합니다. |
-| 지도 초기화 | [index.php](../public/index.php#L22) → [map-search.js](../public/assets/map/map-search.js#L23) | PHP가 계정 메뉴와 CSRF 토큰을 준비합니다. [공급자](../public/assets/map/map-provider.js#L16)가 [SDK와 스타일](../public/assets/map/map-asset-loader.js)을 불러오면 `startMapPage()`가 지도·클러스터 어댑터와 화면 이벤트를 연결합니다. |
-| 범위 검색 | [viewport-search.js](../public/assets/map/viewport-search.js#L66) → [map-api.js](../public/assets/map/map-api.js#L47) → [searchService.php](../src/realEstate/searchService.php#L22) | 회원의 건물 조회는 `GET /realEstate/search`에 지도 경계와 `favorites_only=0` 또는 `1`을 보내 건물별 `is_favorite`를 받습니다. 필터 전환 시 전체 범위를 다시 조회합니다. |
-| 자동완성 | [keyword-suggestions.js](../public/assets/map/keyword-suggestions.js#L48) → [추천 목록](../public/assets/map/keyword-suggestions-view.js#L52) | 한글 조합 상태에 맞춰 조회한 최신 후보를 표시합니다. [후보 선택](../public/assets/map/property-search-controller.js#L66) 시 소재지 필터를 비우고 현재 줌에서 해당 좌표로 이동합니다. |
-| 건물 목록 | [목록 API](../public/assets/map/map-api.js#L81) → [목록 컨트롤러](../public/assets/map/property-list-controller.js#L79) → [카드 표시](../public/assets/map/property-list-view.js#L41) | 공개 건물 조회와 클러스터 선택에 `GET /realEstate/list`를 사용합니다. 클러스터를 선택한 동안 새 범위 결과로 마커를 갱신해도 목록은 유지합니다. |
-| 관심 등록·해제 | [관심 요청](../public/assets/map/map-api.js#L134) → [쓰기 권한 확인](../src/http/authorizeWrite.php) → [상태 반영](../public/assets/map/map-search.js#L284) | 상세·클러스터 목록·범위 조회에 서버가 확정한 관심 상태를 반영합니다. 이전에 요청한 결과가 늦게 도착해도 변경한 상태를 유지합니다. |
+| 지도 초기화 | [index.php](../public/index.php#L22) → [map-search.js](../public/assets/map/map-search.js) | PHP가 계정 메뉴와 CSRF 토큰을 준비합니다. [공급자](../public/assets/map/map-provider.js#L16)가 [SDK와 스타일](../public/assets/map/map-asset-loader.js)을 불러오면 `startMapPage()`가 지도·클러스터 어댑터와 화면 이벤트를 연결합니다. |
+| 범위 검색 | [property-search.js](../public/assets/map/property-search.js) → [map-api.js](../public/assets/map/map-api.js#L47) → [searchService.php](../src/realEstate/searchService.php#L22) | 회원의 건물 조회는 `GET /realEstate/search`에 지도 경계와 `favorites_only=0`을 보내 건물별 `is_favorite`를 받습니다. 관심 필터 전환 시 현재 결과에 필터를 다시 적용합니다. |
+| 자동완성 | [keyword-suggestions.js](../public/assets/map/keyword-suggestions.js) → [추천 목록](../public/assets/map/keyword-suggestions-view.js#L52) | 한글 조합 상태에 맞춰 조회한 최신 후보를 표시합니다. [후보 선택](../public/assets/map/property-search.js) 시 소재지 필터를 비우고 현재 줌에서 해당 좌표로 이동합니다. |
+| 건물 목록 | [목록 API](../public/assets/map/map-api.js#L81) → [목록 모듈](../public/assets/map/property-list.js) → [카드 표시](../public/assets/map/property-list-view.js#L41) | 공개 건물 조회와 클러스터 선택에 `GET /realEstate/list`를 사용합니다. 클러스터를 선택한 동안 새 범위 결과로 마커를 갱신해도 목록은 유지합니다. |
+| 관심 등록·해제 | [관심 요청](../public/assets/map/map-api.js#L134) → [쓰기 권한 확인](../src/http/authorizeWrite.php) → [상태 반영](../public/assets/map/property-favorite.js) | 상세·클러스터 목록·범위 조회에 서버가 확정한 관심 상태를 반영합니다. 이전에 요청한 결과가 늦게 도착해도 변경한 상태를 유지합니다. |
 | 게시판 | [list.js](../public/assets/board/list.js#L37) · [detail.js](../public/assets/board/detail.js#L7) → [listService.php](../src/board/listService.php) | `GET /board/list`는 글 번호를 생략하면 목록을, 지정하면 본문과 수정 가능 여부(`can_edit`)를 반환합니다. |
 
 [지도검색 이벤트 흐름](05-map-guide.md) · [11번 문서 09절. 관심 필터 확인](11-run-guide.md)
@@ -100,15 +100,17 @@ public/assets/map/ — 지도 검색과 공급자별 지도를 연결하는 모�
 ├─ map-api.js — 지도 검색·목록·상세·추천·관심 및 회원 세션 관련 API 요청과 응답 검사
 ├─ map-asset-loader.js — SDK 파일과 스타일시트 로딩, URL별 로딩 요청 재사용과 실패 정리
 ├─ map-provider.js — 선택한 공급자 모듈을 불러와 지도·클러스터 어댑터 생성 요청
-├─ map-search.js — 지도 화면 초기화, 이벤트 연결, 상세·목록·검색의 관심 상태 동기화
+├─ map-search.js — 지도 초기화, 지도 조작과 검색·목록 이벤트 연결
+├─ property-filter.js — 검색어 정규화, 건물과 지역 필터링
+├─ property-favorite.js — 관심 변경과 상세·목록·검색의 상태 동기화
+├─ debounce.js — 지도와 자동완성의 지연 실행 및 예약 취소
 ├─ marker-content.js — 건물 카드형 마커와 지역·클러스터 숫자 마커의 DOM 구성
-├─ property-detail-controller.js — 상세 조회·취소, 최신 응답 선택과 관심 상태 반영
+├─ property-detail.js — 상세 조회·취소, 최신 응답 선택과 관심 상태 반영
 ├─ property-detail-view.js — 상세 모달, 사진 캐러셀, 관심 버튼과 닫기 후 포커스 처리
-├─ property-list-controller.js — 범위·클러스터 목록의 표시 우선순위, 클러스터 목록 조회·취소
+├─ property-list.js — 범위·클러스터 목록의 표시 우선순위, 클러스터 목록 조회·취소
 ├─ property-list-view.js — 물건 카드를 최대 20개씩 표시하고 선택·관심 상태 갱신
-├─ property-marker-view.js — 건물·지역 마커 생성, 건물 클러스터 등록과 선택 강조
-├─ property-search-controller.js — 소재지 검색, 추천 좌표 이동, 재조회 뒤 건물 재선택
-└─ viewport-search.js — 범위 조회 예약·취소, 증분 결과 병합, 캐시에서 관심 필터 적용
+├─ property-marker.js — 건물·지역 마커 생성, 건물 클러스터 등록과 선택 강조
+└─ property-search.js — 경계 조회와 취소, 증분 결과 병합, 소재지 검색과 이동 후 재선택
 ```
 
 ### 외부 라이브러리

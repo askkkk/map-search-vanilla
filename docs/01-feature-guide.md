@@ -30,7 +30,7 @@
 
 ### 지도와 관심 물건
 
-[지도 이벤트](../public/assets/map/map-search.js#L23)가 [범위 요청](../public/assets/map/viewport-search.js)으로 이어지면 [건물 경로](../src/routing/building.php)가 [검색 서비스](../src/realEstate/searchService.php)를 실행합니다. 별을 누르면 [지도 API](../public/assets/map/map-api.js#L134)가 [관심 경로](../src/routing/favorite.php)로 변경을 요청하고 응답의 `is_favorite`를 화면에 반영합니다.
+[지도 이벤트](../public/assets/map/map-search.js)가 [범위 요청](../public/assets/map/property-search.js)으로 이어지면 [건물 경로](../src/routing/building.php)가 [검색 서비스](../src/realEstate/searchService.php)를 실행합니다. 별을 누르면 [지도 API](../public/assets/map/map-api.js#L134)가 [관심 경로](../src/routing/favorite.php)로 변경을 요청하고 응답의 `is_favorite`를 화면에 반영합니다.
 
 ### 게시글 조회와 작성자 권한
 
@@ -85,7 +85,7 @@ flowchart TD
 | [현재 비밀번호 확인](../public/views/member/verifyPassword.php#L20) | [`POST /member/verify-password`](../src/member/verifyPasswordService.php) | `200 PASSWORD_VERIFIED` | 새 비밀번호 양식 열기 |
 | [비밀번호 변경](../public/views/member/profileEdit.php#L28) | [`POST /member/update`](../src/member/updateService.php) | `200 UPDATED` | 지도로 복귀 |
 | [관심 버튼 클릭](../public/assets/map/map-api.js#L122) | [`GET /member/session-context`](../src/member/sessionContextService.php) | `200 MEMBER_SESSION_CONTEXT` | 토큰이 있으면 저장 요청, `null`이면 로그인 화면 |
-| [로그아웃](../public/assets/map/map-search.js#L327) | [`POST /member/logout`](../src/member/logoutService.php) | `200 LOGGED_OUT` | 세션과 쿠키 폐기 후 지도 새로고침 |
+| [로그아웃](../public/assets/map/map-search.js) | [`POST /member/logout`](../src/member/logoutService.php) | `200 LOGGED_OUT` | 세션과 쿠키 폐기 후 지도 새로고침 |
 
 ### 확인 절차
 
@@ -99,14 +99,14 @@ flowchart TD
 
 ### 화면·요청 흐름
 
-[지도 초기화](../public/assets/map/map-search.js#L23) → [조회 예약·실행](../public/assets/map/viewport-search.js#L66) → [HTTP 요청](../public/assets/map/map-api.js#L11) → [마커와 목록 갱신](../public/assets/map/property-search-controller.js#L125)
+[지도 초기화](../public/assets/map/map-search.js) → [조회 예약·실행](../public/assets/map/property-search.js) → [HTTP 요청](../public/assets/map/map-api.js#L11) → [마커와 목록 갱신](../public/assets/map/property-search.js)
 
 <details>
 <summary>범위 조회부터 상세 선택까지의 흐름도</summary>
 
 ```mermaid
 flowchart TD
-    VIEW["지도 준비·이동 완료·관심 필터 전환"] --> SEARCH["범위 조회 · GET /realEstate/search"]
+    VIEW["지도 준비·이동 완료"] --> SEARCH["범위 조회 · GET /realEstate/search"]
     SEARCH --> CATEGORY{"건물 조회인가?"}
     CATEGORY -->|지역 집계| AREAS["집계 마커와 확대 안내 표시"]
     CATEGORY -->|건물| MEMBER{"회원별 조회인가?"}
@@ -114,25 +114,26 @@ flowchart TD
     MEMBER -->|공개 조회| LIST["건물 복합키로 GET /realEstate/list"]
     ROWS --> DRAW["검색 조건을 적용해 마커와 목록 갱신"]
     LIST --> DRAW
+    FILTER["관심 필터 전환"] --> DRAW
     DRAW -->|건물이 보이는 배율에서 클러스터 목록 열기| CLUSTER["클러스터 목록 · GET /realEstate/list"]
-    DRAW -->|단독 건물 마커 또는 카드 선택| DETAIL["상세 컨트롤러 · GET /realEstate/detail"]
+    DRAW -->|단독 건물 마커 또는 카드 선택| DETAIL["상세 모듈 · GET /realEstate/detail"]
     CLUSTER -->|카드 선택| DETAIL
 ```
 
 </details>
 
 - **드래그**할 때 줌·조회 단계·관심 모드가 같으면 새로 드러난 영역만 읽어 이전 결과와 합칩니다. 확대·축소 후에는 전체 범위를 다시 읽습니다.
-- [**소재지 검색**](../public/assets/map/property-search-controller.js#L48)은 제목·주소·건물명·지역명이 일치하는 첫 결과로 이동합니다. 범위 조회 중이면 결과를 기다리고, 건물은 [이동 후 다시 선택](../public/assets/map/property-search-controller.js#L161)합니다.
-- [**추천 후보 선택**](../public/assets/map/property-search-controller.js#L66)은 검색 필터를 지우고 같은 줌에서 후보 위치로 이동합니다.
-- [**클러스터 목록**](../public/assets/map/property-list-controller.js#L40)을 보는 동안에는 [범위 목록](../public/assets/map/property-list-controller.js#L79)이 이를 덮어쓰지 않습니다.
-- [**상세 모달**](../public/assets/map/property-detail-controller.js#L36)을 닫거나 다른 건물을 열면 이전 상세 요청을 취소합니다. 대상이 없으면 `404 REAL_ESTATE_NOT_FOUND`입니다.
+- [**소재지 검색**](../public/assets/map/property-search.js)은 제목·주소·건물명·지역명이 일치하는 첫 결과로 이동합니다. 범위 조회 중이면 결과를 기다리고, 건물은 [이동 후 다시 선택](../public/assets/map/property-search.js)합니다.
+- [**추천 후보 선택**](../public/assets/map/property-search.js)은 검색 필터를 지우고 같은 줌에서 후보 위치로 이동합니다.
+- [**클러스터 목록**](../public/assets/map/property-list.js)을 보는 동안에는 [범위 목록](../public/assets/map/property-list.js)이 이를 덮어쓰지 않습니다.
+- [**상세 모달**](../public/assets/map/property-detail.js)을 닫거나 다른 건물을 열면 이전 상세 요청을 취소합니다. 대상이 없으면 `404 REAL_ESTATE_NOT_FOUND`입니다.
 
 #### 관심 물건 저장과 필터 전환
 
-1. [별 버튼](../public/assets/map/map-search.js#L247)을 누르면 현재 세션의 `csrf_token`을 확인하고 등록 또는 해제를 요청합니다.
-2. [저장 결과 반영](../public/assets/map/map-search.js#L284) 단계에서 응답의 `is_favorite`를 상세·클러스터 목록·범위 결과에 적용합니다. 관심 물건만 보는 중이면 건물 범위를 다시 읽습니다.
-3. [05번 문서 7절의 관심 필터](05-map-guide.md)를 전환하면 현재 범위 전체를 조회합니다. 건물 단계에서 `favorites_only=1`은 관심 건물만, `0`은 모든 건물과 관심 여부를 반환합니다.
-4. 연속 전환 시 최신 결과만 표시합니다. [조회 실패](../public/assets/map/viewport-search.js#L133) 시 직전 목록과 버튼을 복원합니다. 개인화 요청이 `401`이면 결과를 비우고 로그인 화면으로 이동합니다.
+1. [별 버튼](../public/assets/map/property-favorite.js)을 누르면 현재 세션의 `csrf_token`을 확인하고 등록 또는 해제를 요청합니다.
+2. [저장 결과 반영](../public/assets/map/property-favorite.js) 단계에서 응답의 `is_favorite`를 상세·클러스터 목록·범위 결과에 적용합니다. 관심 필터가 켜져 있으면 마지막 조회 결과로 목록과 마커를 갱신합니다.
+3. [05번 문서 7절의 관심 필터](05-map-guide.md)를 전환하면 회원 조회에서 받은 전체 건물과 관심 여부를 사용해 결과를 다시 표시합니다.
+4. 조회 중 필터를 바꾸면 응답 도착 시 최신 조건을 적용합니다. 회원 조회가 `401`이면 결과와 캐시를 비우고 로그인 화면으로 이동합니다.
 
 [05번 문서. 지도검색 이벤트 흐름과 지도 SDK 전환](05-map-guide.md)
 
@@ -150,7 +151,7 @@ flowchart TD
 ### 확인 절차
 
 1. 지도를 옮긴 뒤 추천 후보를 선택합니다. 지도가 후보 좌표로 이동하고 새 범위의 마커가 표시됩니다.
-2. 로그인 후 건물 한 곳을 관심 물건으로 저장합니다. 개발자 도구에서 필터를 켜면 `favorites_only=1`, 끄면 `0`을 보내는지 확인합니다.
+2. 로그인 후 건물 한 곳을 관심 물건으로 저장합니다. 개발자 도구에서 필터를 켜고 끌 때 범위 요청 없이 마커와 목록이 바뀌는지 확인합니다.
 3. 필터를 켜고 범위 내 마지막 관심 물건을 해제합니다. 마커가 사라지고 빈 목록 안내가 표시됩니다. [11번 문서 09절. 관심 필터 확인](11-run-guide.md)
 
 ## 게시판

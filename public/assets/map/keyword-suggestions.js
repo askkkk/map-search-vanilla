@@ -1,6 +1,7 @@
+import { debounce } from "./debounce.js";
 import { createKeywordSuggestionsView } from "./keyword-suggestions-view.js";
 
-const SUGGESTION_DELAY_MS = 300;			// 편집이 끝난 뒤 추천을 조회하기까지의 delay다.
+const SUGGESTION_DELAY_MS = 300;			// 편집 종료 후 추천 조회까지 대기 시간
 const MIN_COMPOSITION_PREFIX_LENGTH = 2;	// IME 조합 중에는 확정된 앞부분이 두 글자 이상일 때 조회한다.
 
 /**
@@ -43,11 +44,12 @@ function readDirection({ key, code }) {
  * @param {HTMLUListElement} options.list 추천 후보 목록
  * @param {Function} options.loadSuggestions 검색어와 AbortSignal을 받아 추천 후보를 조회하는 함수
  * @param {Function} options.onSelect 선택한 후보의 이름과 좌표를 담은 객체를 전달받는 함수
- * @param {Function} options.onSubmit 일반 검색의 SubmitEvent를 처리하는 함수
+ * @param {Function} options.onSubmit 일반 검색어를 전달받는 함수
+ * @returns {void}
  */
 export function bindKeywordSuggestions({ form, input, list, loadSuggestions, onSelect, onSubmit }) {
-	let timer;								// 대기 중인 추천 조회의 timer ID다.
-	let requestController;					// 진행 중인 추천 조회의 AbortController다.
+	const debouncedLookup = debounce(lookupSuggestions, SUGGESTION_DELAY_MS);
+	let activeRequest;						// 입력이 바뀌면 중단할 추천 요청
 	let pendingQuery = "";					// 마지막 편집 키의 keyup이나 timer를 기다리는 검색어다.
 	let currentQuery = "";					// 입력값에서 계산한 최신 검색어다.
 	let shownQuery = "";					// 화면에 표시한 추천 목록을 조회한 검색어다.
@@ -71,14 +73,6 @@ export function bindKeywordSuggestions({ form, input, list, loadSuggestions, onS
 		return composition !== null || event.isComposing || event.keyCode === 229;
 	}
 
-	/** 대기 중인 timer와 진행 중인 추천 요청을 취소한다. */
-	function cancelLookup() {
-		window.clearTimeout(timer);
-		timer = undefined;
-		requestController?.abort();
-		requestController = undefined;
-	}
-
 	/** 화면에 표시한 검색어와 해당 추천 목록을 지운다. */
 	function clearRenderedOptions() {
 		shownQuery = "";
@@ -99,40 +93,50 @@ export function bindKeywordSuggestions({ form, input, list, loadSuggestions, onS
 	/**
 	 * 검색창에 초점이 남아 있을 때 추천 조회를 예약한다.
 	 * @param {string} query 조회할 검색어
+	 * @returns {void}
 	 */
 	function scheduleLookup(query) {
 		// 빈 검색어를 받거나 검색창에서 초점이 이동했으면 조회를 예약하지 않는다.
 		if (!query || input !== input.ownerDocument.activeElement) return;
+
 		cancelLookup();
+		debouncedLookup(query);
+	}
 
-		/**
-		 * 대기 시간이 지난 뒤 추천을 조회하고 현재 입력에 맞는 응답만 반영한다.
-		 * @returns {Promise<void>} 조회와 응답 처리가 끝나면 완료되는 Promise
-		 */
-		timer = window.setTimeout(async function runLookup() {
-			timer = undefined;
-			pendingQuery = "";
+	/**
+	 * 검색어가 바뀌면 이전 예약과 전송 중인 요청을 모두 취소한다.
+	 * @returns {void}
+	 */
+	function cancelLookup() {
+		debouncedLookup.cancel();
+		activeRequest?.abort();
+		activeRequest = undefined;
+	}
+
+	/**
+	 * 입력이 멈춘 뒤 조회한 최신 추천 후보만 표시한다.
+	 * @param {string} query 추천 검색어
+	 * @returns {Promise<void>} 추천 목록 갱신 완료
+	 */
+	async function lookupSuggestions(query) {
+		pendingQuery = "";
+		queuedCommitValue = null;
+		compositionCommitted = false;
+
+		const controller = new AbortController();
+		activeRequest = controller;
+		try {
+			const response = await loadSuggestions(query, controller.signal);
+			if (controller.signal.aborted || query !== currentQuery) return;
+
+			shownQuery = query;
 			queuedCommitValue = null;
-			compositionCommitted = false;
-
-			const controller = new AbortController();	// 응답 시 이 요청의 취소 여부를 확인한다.
-			requestController = controller;
-			try {
-				const response = await loadSuggestions(query, controller.signal);
-				// 취소된 요청, 교체된 요청, 이전 검색어의 응답은 목록을 갱신하지 않는다.
-				if (controller.signal.aborted || requestController !== controller || query !== currentQuery) return;
-
-				shownQuery = query;
-				queuedCommitValue = null;
-				view.render(response);
-			} catch {
-				// 현재 요청이 실패한 경우에만 목록을 닫아 일반 검색을 계속할 수 있게 한다.
-				if (requestController === controller) closeSuggestions();
-			} finally {
-				// 대기 중에 새 요청이 시작되었다면 그 AbortController를 지우지 않는다.
-				if (requestController === controller) requestController = undefined;
-			}
-		}, SUGGESTION_DELAY_MS);
+			view.render(response);
+		} catch {
+			if (!controller.signal.aborted) closeSuggestions();
+		} finally {
+			if (activeRequest === controller) activeRequest = undefined;
+		}
 	}
 
 	/**
@@ -296,7 +300,7 @@ export function bindKeywordSuggestions({ form, input, list, loadSuggestions, onS
 		// 조합 자체를 취소하는 Escape는 IME에 맡기고 목록을 탐색 중일 때는 목록부터 닫는다.
 		if ((key === "Escape" || code === "Escape") && (!ime || navigating)) {
 			// 닫거나 취소할 추천이 있을 때만 Escape의 기본 동작을 막는다.
-			if (!view.hidden || pendingQuery || requestController) event.preventDefault();
+			if (!view.hidden || pendingQuery || activeRequest) event.preventDefault();
 			closeSuggestions();
 			// IME가 같은 원문으로 이어 보내는 이벤트로 목록이 다시 열리지 않게 한다.
 			if (ime) navigationValue = input.value;
@@ -342,6 +346,7 @@ export function bindKeywordSuggestions({ form, input, list, loadSuggestions, onS
 	/**
 	 * IME 조합 확정에서 발생한 제출을 막고 일반 검색을 지도 쪽에 전달한다.
 	 * @param {SubmitEvent} event Enter 또는 검색 버튼에서 발생한 제출 이벤트
+	 * @returns {void}
 	 */
 	function handleSubmit(event) {
 		// 조합이 끝나지 않았거나 이 Enter가 조합 확정에 쓰였으면 지도를 검색하지 않는다.
@@ -350,7 +355,8 @@ export function bindKeywordSuggestions({ form, input, list, loadSuggestions, onS
 			return;
 		}
 		closeSuggestions();
-		onSubmit(event);
+		event.preventDefault();
+		onSubmit(input.value);
 	}
 
 	/** 후보를 선택하거나 입력창·페이지를 떠날 때 조합과 조회 상태를 모두 정리한다. */

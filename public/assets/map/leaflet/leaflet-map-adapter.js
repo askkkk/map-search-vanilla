@@ -22,7 +22,12 @@ export class LeafletMapAdapter {
 		this.initialZoom = initialZoom;
 	}
 
-	start(position, onReady, onDragStart, onDragEnd, onZoomEnd) {
+	/**
+	 * 시작 좌표에 지도를 생성한다.
+	 * @param {{lat: number, lng: number}} position 초기 중심 좌표
+	 * @returns {Promise<void>} 지도 준비 완료
+	 */
+	initialize(position) {
 		this.map = this.leaflet.map(this.container, { zoomControl: false, maxZoom: 19 });
 		// 지역 집계 마커를 개별 건물 클러스터와 별도 계층(Layer)에서 관리한다.
 		this.areaMarkers = this.leaflet.layerGroup().addTo(this.map);
@@ -33,24 +38,46 @@ export class LeafletMapAdapter {
 			referrerPolicy: "strict-origin-when-cross-origin",
 		}).addTo(this.map);
 
-		// 시작 위치를 정한 뒤 준비 완료 콜백(Callback)에서 이동 이벤트를 연결한다.
-		this.map.whenReady(() => {
-			this.map.on('dragstart', () => {
-				this.map.off('moveend', onDragEnd);
-				onDragStart();
-			});
-			// 드래그 직후 관성 이동이 끝나는 한 번만 기다린다. 일반 moveend는 조회하지 않는다.
-			this.map.on('dragend', () => this.map.once('moveend', onDragEnd));
-			let zoom = this.map.getZoom();
-			this.map.on('zoomend', () => {
-				const next = this.map.getZoom();
-				if (next === zoom) return;
-				zoom = next;
-				onZoomEnd();
-			});
-			onReady();
+		return new Promise(resolve => {
+			this.map.whenReady(() => resolve());
+			this.map.setView([position.lat, position.lng], this.initialZoom);
 		});
-		this.map.setView([position.lat, position.lng], this.initialZoom);
+	}
+
+	/**
+	 * 지도 드래그 시작 이벤트를 연결한다.
+	 * @param {Function} handler 이전 조회를 취소할 함수
+	 * @returns {void}
+	 */
+	onDragStart(handler) {
+		this.map.on("dragstart", handler);
+	}
+
+	/**
+	 * 드래그로 지도가 이동한 뒤 실행할 함수를 등록한다.
+	 * @param {Function} handler 이동이 끝난 뒤 실행할 함수
+	 * @returns {void}
+	 */
+	onDragEnd(handler) {
+		// 다음 드래그가 시작되면 이전 관성 이동을 기다리던 리스너를 제거한다.
+		this.map.on("dragstart", () => this.map.off("moveend", handler));
+		this.map.on("dragend", () => this.map.once("moveend", handler));
+	}
+
+	/**
+	 * 실제 배율이 바뀐 경우에만 줌 변경을 알린다.
+	 * @param {Function} handler 배율 변경 후 실행할 함수
+	 * @returns {void}
+	 */
+	onZoomEnd(handler) {
+		let previousZoom = this.map.getZoom();
+		this.map.on("zoomend", () => {
+			const zoom = this.map.getZoom();
+			if (zoom === previousZoom) return;
+
+			previousZoom = zoom;
+			handler();
+		});
 	}
 
 	/**

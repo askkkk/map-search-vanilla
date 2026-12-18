@@ -24,34 +24,56 @@ export class KakaoMapAdapter {
 		// 첫 화면의 레벨과 클러스터 선택 시 건물 목록을 열 수 있는 최대 레벨이다.
 		this.initialLevel = initialLevel;
 		this.clusterListLevel = clusterListLevel;
-		this.map = null;		// start에서 생성할 카카오 지도다. 초기화 전에는 null이다.
+		this.map = null;		// initialize에서 생성할 카카오 지도다. 초기화 전에는 null이다.
 		this.areaMarkers = [];	// 지도에 직접 올린 지역 집계 마커를 모아 조회 결과를 교체할 때 함께 제거한다.
 		// 마커 핸들별 클릭 처리기와 제목 팝업을 담는다. 마커를 제거할 때 해당 항목도 삭제한다.
 		this.markerDetails = new WeakMap();
-		this.viewportListeners = [];
 	}
 
-	// 조회는 초기화, 드래그 종료, 실제 배율 변경에 연결한다. 검색 이동은 호출자가 처리한다.
-	start(position, onReady, onDragStart, onDragEnd, onZoomEnd) {
+	/**
+	 * 시작 좌표에 지도를 생성한다.
+	 * @param {{lat: number, lng: number}} position 초기 중심 좌표
+	 * @returns {void} 지도 준비 완료
+	 */
+	initialize(position) {
 		this.map = new this.sdk.Map(this.container, {
 			center: new this.sdk.LatLng(position.lat, position.lng),
 			level: this.initialLevel,
 		});
-		let level = this.map.getLevel();
-		this.viewportListeners = [
-			['dragstart', onDragStart],
-			['dragend', onDragEnd],
-			['zoom_changed', () => {
-				const next = this.map.getLevel();
-				if (next === level) return;
-				level = next;
-				onZoomEnd();
-			}],
-		];
-		for (const [name, listener] of this.viewportListeners) {
-			this.sdk.event.addListener(this.map, name, listener);
-		}
-		onReady();
+	}
+
+	/**
+	 * 지도 드래그 시작 이벤트를 연결한다.
+	 * @param {Function} handler 이전 조회를 취소할 함수
+	 * @returns {void}
+	 */
+	onDragStart(handler) {
+		this.sdk.event.addListener(this.map, "dragstart", handler);
+	}
+
+	/**
+	 * 드래그로 지도가 이동한 뒤 실행할 함수를 등록한다.
+	 * @param {Function} handler 이동이 끝난 뒤 실행할 함수
+	 * @returns {void}
+	 */
+	onDragEnd(handler) {
+		this.sdk.event.addListener(this.map, "dragend", handler);
+	}
+
+	/**
+	 * 실제 배율이 바뀐 경우에만 줌 변경을 알린다.
+	 * @param {Function} handler 배율 변경 후 실행할 함수
+	 * @returns {void}
+	 */
+	onZoomEnd(handler) {
+		let previousZoom = this.map.getLevel();
+		this.sdk.event.addListener(this.map, "zoom_changed", () => {
+			const zoom = this.map.getLevel();
+			if (zoom === previousZoom) return;
+
+			previousZoom = zoom;
+			handler();
+		});
 	}
 
 	/**
