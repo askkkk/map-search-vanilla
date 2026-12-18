@@ -27,11 +27,11 @@
 | --- | --- | --- |
 | `terms_agreed` | 문자열 `1`만 허용 | `422 TERMS_REQUIRED` |
 | `mem_id` | [앞뒤 공백 제거·소문자 변환](../src/member/logic/memberCommonFunction.php) 후 이메일 형식, 최대 254바이트 | `422 EMAIL_INVALID` |
-| `password` | [새 비밀번호](../src/member/logic/validatePassword.php)는 8~72바이트, 공백 보존, NUL 거부 | `422 PASSWORD_INVALID` |
+| `password` | [새 비밀번호](../src/member/logic/validatePassword.php)는 8\~72바이트, 공백 보존, NUL 거부 | `422 PASSWORD_INVALID` |
 | `password_confirm` | 문자열이고 새 비밀번호와 일치 | `422 PASSWORD_MISMATCH` |
 | 가입 이메일 중복 | 사전 조회와 [INSERT 시 고유 키 충돌](../src/member/logic/register/registerInsert.php) 모두 처리 | `409 MEMBER_ID_EXISTS` |
 
-[로그인](../src/member/logic/login/loginValidate.php)과 [현재 비밀번호 확인](../src/member/logic/update/passwordVerification.php)은 1~72바이트의 기존 비밀번호를 검사합니다. 로그인은 형식 오류, 회원 부재, 비밀번호 불일치를 `401 LOGIN_FAILED`로 통일합니다. 로그인한 회원의 현재 비밀번호 확인이 실패하면 `422 CURRENT_PASSWORD_INVALID`입니다.
+[로그인](../src/member/logic/login/loginValidate.php)과 [현재 비밀번호 확인](../src/member/logic/update/passwordVerification.php)은 1\~72바이트의 기존 비밀번호를 검사합니다. 로그인은 형식 오류, 회원 부재, 비밀번호 불일치를 `401 LOGIN_FAILED`로 통일합니다. 로그인한 회원의 현재 비밀번호 확인이 실패하면 `422 CURRENT_PASSWORD_INVALID`입니다.
 
 ## 2. 게시판의 문자 수와 바이트 수
 
@@ -39,7 +39,7 @@
 
 | 입력 | 기준 | 경계 사례 |
 | --- | --- | --- |
-| `board_id` | UTF-8 1~64자 | 한글도 한 글자로 계산 |
+| `board_id` | UTF-8 1\~64자 | 한글도 한 글자로 계산 |
 | `idx` | 양의 정수로 변환할 수 있는 문자열 | 64비트 PHP 기준 최댓값은 `9223372036854775807` |
 | `title` | 최대 200자 | `가` 200자는 허용, 201자는 거부 |
 | `content` | 최대 100,000바이트 | UTF-8로 `가` 33,333자는 99,999바이트, 33,334자는 100,002바이트 |

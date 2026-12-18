@@ -155,8 +155,8 @@ property-search.js에서 만든 하나의 signal
 | 조회 대상 | Leaflet 줌 | 카카오 레벨 | API의 `zoom_level` |
 | --- | --- | --- | --- |
 | 개별 건물 | 17 이상 | 3 이하 | 생략 |
-| 읍면동 집계 | 14~16 | 4~5 | 5 |
-| 시군구 집계 | 10~13 | 6~9 | 9 |
+| 읍면동 집계 | 14\~16 | 4\~5 | 5 |
+| 시군구 집계 | 10\~13 | 6\~9 | 9 |
 | 시도 집계 | 10 미만 | 10 이상 | 10 |
 
 **공개 건물 조회**는 `/realEstate/search`에서 받은 건물 키를 중복 없이 최대 20개씩 `/realEstate/list`로 보냅니다. 후속 요청 하나라도 실패하면 범위 조회도 실패합니다. 클러스터 목록은 별도로 조회하여 해당 목록에만 오류를 표시합니다. [목록 요청](../public/assets/map/map-api.js#L81) · [클러스터 조회](../public/assets/map/property-list.js)
@@ -206,7 +206,7 @@ searchByBounds(options)
 | --- | --- |
 | 이전 경계가 없거나 겹치지 않음 | 현재 범위 전체 |
 | 이전 범위가 현재 범위를 모두 포함 | 새 결과 없음 |
-| 새로 드러난 사각형이 1~2개 | 해당 사각형을 사용하고 2개면 `OR`로 연결 |
+| 새로 드러난 사각형이 1\~2개 | 해당 사각형을 사용하고 2개면 `OR`로 연결 |
 | 새로 드러난 사각형이 3개 이상 | 현재 범위 전체에서 이전 범위 제외 |
 
 겹친 영역은 `NOT` 조건으로 제외해 SQLite 범위 쿼리를 한 번만 실행합니다. [서버 범위 계산](../src/realEstate/logic/realEstateBoundsFunction.php#L10) · [서버 SQL 조건](../src/realEstate/logic/realEstateWhereFunction.php#L15) · [범위 조회 실행](../src/realEstate/searchService.php#L49)
