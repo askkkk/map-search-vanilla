@@ -4,11 +4,31 @@ PHP 라우터는 URL 경로와 HTTP 메서드로 서비스 파일을 찾습니�
 
 **바로가기**
 
+- [00. 전체 실행 흐름](00-execution-flow.md)
+- [라우터 실행 분기](#라우터-실행-분기)
 - [리뷰 순서](#소스코드-리뷰-순서)
 - [경로 찾기](#1-url에서-서비스-찾기)
 - [게시판 예제](#2-게시판-목록에서-sqlite까지)
 - [경로 표](#3-api-경로와-서비스)
 - [경로 추가](#4-경로-추가와-검증)
+
+## 라우터 실행 분기
+
+[API 진입점](../public/api/index.php)을 거쳐 [공통 라우터](../src/routing/index.php)에 도달한 요청을 따라갑니다. 오류가 발생하면 해당 단계에서 응답하고 종료합니다.
+
+```text
+src/routing/index.php
+├─ member.php, board.php, building.php, favorite.php 병합
+│  └─ 경로 중복 → 500 ROUTE_CONFIGURATION_ERROR
+├─ URL에서 경로 추출 → 등록되지 않은 경로 → 404 NOT_FOUND
+├─ HTTP 메서드 선택 → 허용되지 않은 메서드 → Allow 헤더와 405 METHOD_NOT_ALLOWED
+├─ servicePath 확인 → 파일을 열 수 없음 → 500 SERVICE_UNAVAILABLE
+├─ requiresDatabase가 참 → databaseBootstrap.php → 초기화 실패 시 500 DATABASE_ERROR
+├─ requiresSession이 참 → startMemberSession() → 실패 시 memberSessionError()
+└─ 선택한 서비스 파일 실행 → 서비스에서 postProcess.php 호출 → JSON 응답
+```
+
+예를 들어 `GET /board/list?board_id=free&idx=7`의 라우팅 키는 `/board/list`와 `GET`입니다. [경로 설정](../src/routing/board.php)은 같은 서비스를 선택하고 [목록 서비스](../src/board/listService.php)가 `idx`에 따라 상세 조회로 분기합니다.
 
 ## 소스코드 리뷰 순서
 

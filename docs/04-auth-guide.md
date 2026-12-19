@@ -4,11 +4,33 @@
 
 **바로가기**
 
+- [00. 전체 실행 흐름](00-execution-flow.md)
+- [요청별 검사 분기](#요청별-검사-분기)
 - [리뷰 순서](#소스코드-리뷰-순서)
 - [세션과 토큰](#1-세션과-csrf-토큰)
 - [쓰기 요청](#2-쓰기-요청의-검사-순서)
 - [공개 조회](#3-공개-조회와-개인화)
 - [검증](#4-테스트로-확인하기)
+
+## 요청별 검사 분기
+
+[라우터](../src/routing/index.php)의 `requiresSession`은 PHP 세션을 시작할지 결정합니다. 로그인과 역할 검사는 각 서비스에서 확인합니다.
+
+```text
+요청한 서비스
+├─ GET /board/list → 비회원도 조회 가능 → 상세 응답에서 can_edit 확인
+├─ POST /member/login → CSRF 확인 → 입력한 계정과 비밀번호 확인
+└─ 게시글 등록·수정·삭제 또는 관심 등록·해제 → authorizeWrite.php
+   ├─ validateCsrf.php → 토큰 불일치 → 403 CSRF_INVALID
+   ├─ authenticate.php → 로그인 필요 → 401 AUTHENTICATION_REQUIRED
+   ├─ authorization.php → 허용 역할 아님 → 403 FORBIDDEN
+   └─ 통과 → 서비스별 입력 검증
+      └─ 게시글 수정·삭제 → board_id + idx + 현재 회원의 mem_idx로 대상 제한
+         ├─ 대상 없음 → 404 BOARD_NOT_FOUND
+         └─ 처리 성공 → JSON 응답
+```
+
+[게시글 수정 서비스](../src/board/updateService.php)에서 [공통 쓰기 검사](../src/http/authorizeWrite.php) 이후에도 작성자 조건을 적용하는 위치를 확인합니다.
 
 ## 소스코드 리뷰 순서
 

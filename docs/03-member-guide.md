@@ -4,11 +4,38 @@
 
 **바로가기**
 
+- [00. 전체 실행 흐름](00-execution-flow.md)
+- [회원 이벤트 분기](#회원-이벤트-분기)
 - [리뷰 순서](#소스코드-리뷰-순서)
 - [가입](#1-약관-동의와-가입)
 - [로그인](#2-로그인과-화면-전환)
 - [정보 수정](#3-현재-비밀번호-확인과-변경)
 - [로그아웃과 검증](#4-로그아웃과-검증)
+
+## 회원 이벤트 분기
+
+[약관 화면](../public/views/member/terms.php)의 제출은 [가입 화면](../public/views/member/register.php)이 직접 받습니다. 나머지 회원 폼은 [member-view.js](../public/assets/member-view.js)가 처리합니다.
+
+```text
+terms.php → POST /views/member/register.php
+├─ POST, CSRF, 약관 동의, 개인정보 동의 중 하나라도 누락 또는 무효 → 303 → terms.php
+└─ 모두 통과 → 가입 폼 표시
+
+form[data-member-success] 제출 → submitMemberForm()
+├─ 제출 버튼 잠김 → 중복 제출 무시
+├─ getPasswordError()가 오류 반환 → showError() → 전송 중단
+└─ 버튼 잠금 → $.ajax()로 action에 POST → 응답 처리 후 버튼 잠금 해제
+   ├─ 성공 → data-member-success로 이동
+   │  ├─ /member/register → registerComplete.php → 로그인 링크
+   │  ├─ /member/login → /
+   │  ├─ /member/verify-password → profileEdit.php
+   │  └─ /member/update → /
+   ├─ AUTHENTICATION_REQUIRED → login.php
+   ├─ PASSWORD_VERIFICATION_REQUIRED → 재확인 링크와 오류 표시
+   └─ 그 외 실패 → 현재 폼에 오류 표시
+```
+
+[수정 화면](../public/views/member/profileEdit.php)을 주소창에서 직접 열면 PHP가 먼저 로그인과 비밀번호 확인 여부를 검사합니다. 이때의 이동은 폼 제출 전에 일어납니다.
 
 ## 소스코드 리뷰 순서
 

@@ -4,11 +4,49 @@
 
 **바로가기**
 
+- [00. 전체 실행 흐름](00-execution-flow.md)
+- [게시판 이벤트 분기](#게시판-이벤트-분기)
 - [리뷰 순서](#소스코드-리뷰-순서)
 - [목록](#1-화면-주소와-목록-요청)
 - [상세](#2-상세와-작성자-확인)
 - [저장](#3-등록수정삭제)
 - [테스트](#4-오류와-검증)
+
+## 게시판 이벤트 분기
+
+[common.js](../public/assets/board/common.js)의 `viewUrl()`은 PHP 화면 주소를 만들고, `requestBoard()`는 데이터 요청을 보냅니다. `body`가 있으면 POST를 사용합니다.
+
+```text
+initializeBoardPage()에 전달한 함수
+├─ list.js → showList() → GET /board/list
+│  ├─ 페이지 선택 → list.php의 page 변경 → 새 목록 조회
+│  └─ 제목 선택 → detail.php에 board_id, idx, page 전달
+├─ detail.js → showDetail() → requestBoardPost() → GET /board/list에 idx 전달
+│  ├─ can_edit가 true가 아님 → 수정·삭제 메뉴 숨김
+│  └─ can_edit가 true
+│     ├─ 수정 → form.php에 idx 전달
+│     └─ 삭제 → confirm()
+│        ├─ 취소 → 상세 유지
+│        └─ 확인 → POST /board/delete → 성공하면 이전 목록 페이지
+└─ form.js → showForm()
+   ├─ 신규 → 빈 양식
+   │  ├─ 제출 → POST /board/register
+   │  └─ 취소 → 목록
+   └─ 수정 → requestBoardPost()
+      ├─ 수정 불가 → 양식 표시 중단
+      └─ 수정 가능 → 기존 값 표시
+         ├─ 제출 → POST /board/update
+         └─ 취소 → 상세
+```
+
+[저장 처리](../public/assets/board/form.js)는 등록과 수정에 같은 성공 분기를 사용합니다.
+
+```text
+requestBoard(postForm.action, savePostBody)
+├─ 성공, 응답에 idx 있음 → 해당 글 상세로 이동하며 page 유지
+├─ 성공, 응답에 idx 없음 → 페이지 번호를 지정하지 않고 목록으로 이동
+└─ 실패 → 오류 표시 후 저장 버튼 다시 활성화, 입력값 유지
+```
 
 ## 소스코드 리뷰 순서
 
